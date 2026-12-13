@@ -1,0 +1,39 @@
+plugins {
+    id 'fabric-loom' version '1.11-SNAPSHOT'
+}
+
+base {
+    archivesName = "supersonic-vulkan-${project.minecraft_version}"
+}
+version = project.mod_version
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+    // GLSL -> SPIR-V compiler. Compile-time only: at run time it is provided by VulkanMod (it ships LWJGL shaderc).
+    compileOnly "org.lwjgl:lwjgl-shaderc:3.3.3"
+}
+
+processResources {
+    inputs.property "version", project.version
+    inputs.property "mc", project.minecraft_version
+    filesMatching("fabric.mod.json") {
+        expand "version": project.version, "mc": project.minecraft_version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = "UTF-8"
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
