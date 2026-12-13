@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "supersonic_vulkan",
+  "version": "${version}",
+  "name": "Supersonic Vulkan",
+  "description": "Official Supersonic Client mod. Vulkan profile: every shader VulkanMod compiles is kept as SPIR-V in a separate cache and reused on the next start. Does not touch your main mods folder.",
+  "authors": [
+    "Supersonic Client"
+  ],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.supersonic.vulkan.SupersonicVulkan"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "${mc}",
+    "java": ">=21"
+  },
+  "recommends": {
+    "vulkanmod": "*"
+  },
+  "mixins": [
+    "supersonic_vulkan.mixins.json"
+  ]
+}
