@@ -48,6 +48,11 @@ public final class SpirvHooks {
         return c;
     }
 
+    /** The one SPIR-V cache of this session (also used by the GL emulation for translated programs). */
+    static VulkanCache sharedCache() throws Exception {
+        return cache();
+    }
+
     private static String key(String source, Object kind) {
         return VulkanCache.sha256(source + "|" + kind + "|vulkanmod=" + salt + "|vm1");
     }
