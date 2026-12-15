@@ -67,7 +67,7 @@ public final class SupersonicVulkan implements ClientModInitializer {
 
             // 1) vanilla shaders inside the Minecraft jar
             for (Path r : loader.getModContainer("minecraft").map(c -> c.getRootPaths()).orElse(List.of())) {
-                sources += translatePack("minecraft", r, tr, report);
+                sources += translatePack("minecraft", r, tr, report, Map.of());
             }
             // 2) resource packs + shader packs (folders and .zip) of the Vulkan profile
             for (String folder : new String[]{"resourcepacks", "shaderpacks"}) {
@@ -76,10 +76,10 @@ public final class SupersonicVulkan implements ClientModInitializer {
                 try (Stream<Path> list = Files.list(dir)) {
                     for (Path p : (Iterable<Path>) list::iterator) {
                         if (Files.isDirectory(p)) {
-                            sources += translatePack(folder + "/" + p.getFileName(), p, tr, report);
+                            sources += translatePack(folder + "/" + p.getFileName(), p, tr, report, packOptions(dir, p));
                         } else if (p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".zip")) {
                             try (FileSystem zip = FileSystems.newFileSystem(p)) {
-                                sources += translatePack(folder + "/" + p.getFileName(), zip.getPath("/"), tr, report);
+                                sources += translatePack(folder + "/" + p.getFileName(), zip.getPath("/"), tr, report, packOptions(dir, p));
                             } catch (Exception e) {
                                 report.add("cannot open " + p.getFileName() + ": " + e);
                             }
@@ -97,7 +97,20 @@ public final class SupersonicVulkan implements ClientModInitializer {
     }
 
     /** Reads all shader text files of one pack into memory, then translates every stage file. */
-    private static int translatePack(String label, Path root, ShaderTranslator tr, List<String> report) throws IOException {
+    /** shaderpacks/&lt;pack&gt;.txt (or &lt;pack&gt;.zip.txt): the player's settings for this pack; empty for other folders. */
+    private static Map<String, String> packOptions(Path dir, Path pack) {
+        if (!"shaderpacks".equals(String.valueOf(dir.getFileName()))) return Map.of();
+        try {
+            Path txt = dir.resolve(pack.getFileName() + ".txt");
+            if (Files.isRegularFile(txt)) return ShaderPackOptions.parse(Files.readString(txt, StandardCharsets.UTF_8));
+        } catch (IOException ignored) {
+            // no readable option file: translate the pack with its default settings
+        }
+        return Map.of();
+    }
+
+    private static int translatePack(String label, Path root, ShaderTranslator tr, List<String> report,
+                                     Map<String, String> options) throws IOException {
         Map<String, String> files = new HashMap<>();
         try (Stream<Path> walk = Files.walk(root, 12, FileVisitOption.FOLLOW_LINKS)) {
             for (Path p : (Iterable<Path>) walk::iterator) {
@@ -107,7 +120,8 @@ public final class SupersonicVulkan implements ClientModInitializer {
                 try {
                     if (!Files.isRegularFile(p) || Files.size(p) > 1_000_000) continue;
                     String key = root.relativize(p).toString().replace('\\', '/');
-                    files.put(key.startsWith("/") ? key.substring(1) : key, Files.readString(p, StandardCharsets.UTF_8));
+                    String text = Files.readString(p, StandardCharsets.UTF_8);
+                    files.put(key.startsWith("/") ? key.substring(1) : key, ShaderPackOptions.apply(text, options));
                 } catch (IOException ignored) {
                     // unreadable / not UTF-8: skip this file only
                 }
