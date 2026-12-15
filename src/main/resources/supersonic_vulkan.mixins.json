@@ -3,6 +3,7 @@
   "minVersion": "0.8",
   "package": "dev.supersonic.vulkan.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["SpirvCacheMixin"],
+  "plugin": "dev.supersonic.vulkan.GlShimPlugin",
+  "client": ["SpirvCacheMixin", "GlShimMixin"],
   "injectors": { "defaultRequire": 0 }
 }
